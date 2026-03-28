@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Nickname AI</title>
+    <style>
+        body {
+            background-color: #ffc3a0;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .heart {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 20px;
+            animation: float 6s linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 2.5rem;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+            z-index: 1;
+            width: 380px;
+        }
+
+        input {
+            width: 85%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 2px solid #ffd3b6;
+            border-radius: 12px;
+            outline: none;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: transform 0.2s, background 0.3s;
+            margin-top: 15px;
+        }
+
+        button:hover { 
+            background-color: #ee5253;
+            transform: scale(1.05);
+        }
+
+        .results {
+            margin-top: 25px;
+            min-height: 120px;
+        }
+
+        .nickname-item {
+            background: linear-gradient(135deg, #fff0f3, #ffe3e3);
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #d63031;
+            border: 1px solid #ffafbd;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>💞 Nickname AI</h1>
+        <input type="text" id="name1" placeholder="First Name">
+        <input type="text" id="name2" placeholder="Second Name">
+        <br>
+        <button id="generate-btn" onclick="generate_nicknames()">Generate Blends</button>
+        
+        <div class="results" id="output"></div>
+        
+        <button id="roll-again" style="display:none; background-color: #54a0ff;" onclick="generate_nicknames()">Roll Again 🎲</button>
+    </div>
+
+    <script>
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerHTML = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = Math.random() * 3 + 4 + 's';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 7000);
+        }
+        setInterval(createHeart, 600);
+
+        function getVowelSplit(s) {
+            const vowels = "aeiouy";
+            for (let i = 0; i < s.length; i++) {
+                if (vowels.includes(s[i])) {
+                    // Found first vowel, now find end of vowel cluster
+                    let j = i;
+                    while (j < s.length && vowels.includes(s[j])) {
+                        j++;
+                    }
+                    return [s.slice(0, j), s.slice(j)];
+                }
+            }
+            // No vowel found, split in half
+            return [s.slice(0, Math.floor(s.length / 2)), s.slice(Math.floor(s.length / 2))];
+        }
+
+        function smooth(s) {
+            // Clean up triple letters
+            s = s.replace(/(.)\1{2,}/g, '$1$1');
+            // Capitalize first letter
+            return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+        }
+
+        function generate_nicknames() {
+            const n1 = document.querySelector("#name1").value.trim().toLowerCase();
+            const n2 = document.querySelector("#name2").value.trim().toLowerCase();
+            
+            if (!n1 || !n2) {
+                document.querySelector("#output").innerHTML = "<p style='color:gray'>Enter both names! 💖</p>";
+                return;
+            }
+
+            const vowels = "aeiouy";
+            const [head1, tail1] = getVowelSplit(n1);
+            const [head2, tail2] = getVowelSplit(n2);
+
+            // Strategy 1: The "Brangelina" (Head of N1 + Tail of N2)
+            const blend1 = head1 + tail2;
+            
+            // Strategy 2: The "Bennifer" (N1 Half + N2 from first vowel)
+            let v_idx2 = 0;
+            for (let i = 0; i < n2.length; i++) {
+                if (vowels.includes(n2[i])) {
+                    v_idx2 = i;
+                    break;
+                }
+            }
+            const blend2 = n1.slice(0, Math.max(1, Math.floor(n1.length / 2))) + n2.slice(v_idx2);
+            
+            // Strategy 3: The Flip (Head of N2 + Tail of N1)
+            const blend3 = head2 + tail1;
+
+            // Format and deduplicate
+            const raw_options = [blend1, blend2, blend3];
+            const results = [];
+            const seen = new Set();
+            
+            for (let blend of raw_options) {
+                if (blend.length > 2) {
+                    const smoothed = smooth(blend);
+                    if (!seen.has(smoothed)) {
+                        results.push(smoothed);
+                        seen.add(smoothed);
+                    }
+                }
+            }
+            
+            const output_div = document.querySelector("#output");
+            output_div.innerHTML = results.map(name => `<div class="nickname-item">${name}</div>`).join('');
+            document.querySelector("#roll-again").style.display = "inline-block";
+        }
+    </script>
+
+</body>
+</html>
